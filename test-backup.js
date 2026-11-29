@@ -243,9 +243,11 @@ assert(!sc.skills.some((s) => s.name === 'plug-skill' && s.installs.some((i) => 
   w('.gemini/config/projects/p1.json', JSON.stringify({ id: 'p1', name: 'proj', projectResources: { resources: [{ gitFolder: { folderUri: projUri } }] } }));
   w('.gemini/config/projects/gone.json', JSON.stringify({ id: 'gone', name: 'gone', projectResources: { resources: [{ folderUri: 'file:///nowhere/at/all' }] } }));
   s3 = skills.scan();
-  assert.strictEqual(agi('ws-skill').plugin, 'project proj');
-  assert.strictEqual(agi('cl-skill').plugin, 'project proj');
-  assert(agi('ws-skill').readOnly);
+  // each project is its own entry; the main Antigravity entry holds only what loads everywhere
+  const pj = (n) => (s3.skills.find((s) => s.name === n) || { installs: [] }).installs.find((i) => i.harness === 'antigravity-project:proj');
+  assert(pj('ws-skill') && pj('ws-skill').readOnly && pj('cl-skill'));
+  assert(!agi('ws-skill'), 'project skills are not counted under Antigravity itself');
+  assert.strictEqual(s3.harnesses.find((h) => h.id === 'antigravity-project:proj').label, 'Antigravity project: proj');
   // its MCP config is labelled Antigravity too
   assert(require('./lib/mcp').sourceFiles().some(([label, f]) => label === 'Antigravity' && f.endsWith(path.join('config', 'mcp_config.json'))));
 }
