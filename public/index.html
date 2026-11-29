@@ -235,7 +235,7 @@ function currentHarnessLabel() {
 }
 
 // ---------- skills ----------
-const pluginLabel = (p) => p === 'built-in' ? 'built in' : /^your /.test(p || '') ? 'from ' + esc(p) : 'plugin ' + esc(p);
+const pluginLabel = (p) => p === 'built-in' ? 'built in' : /^(your |project )/.test(p || '') ? 'from ' + esc(p) : 'plugin ' + esc(p);
 function skillHarnessMap() { return Object.fromEntries(S.data.skills.harnesses.map((h) => [h.id, h])); }
 function scopedInstalls(s) { const sc = S.scope.skills; return sc === 'all' ? s.installs : s.installs.filter((i) => i.harness === sc); }
 function skillState(s) {
@@ -318,7 +318,7 @@ function renderSkillDetail() {
     h += `<div class="row"><div class="h"><div>${esc(hm[i.harness] ? hm[i.harness].label : i.harness)} ${i.kind === 'dir' ? '<span class="badge warn">folder</span>' : ''}${i.kind === 'plugin' ? `<span class="badge">${pluginLabel(i.plugin)}</span>` : ''}${i.broken ? '<span class="badge bad">broken</span>' : ''}${i.reason === 'prune' ? '<span class="badge bad">uninstalled</span>' : ''}</div>
       <div title="${esc(i.path)}">${esc(i.path)}${i.target ? ' → ' + esc(i.target) : ''}</div></div>
       ${i.enabled ? `<button data-reveal="${esc(i.path)}" title="Show in ${FM}">📂</button>` : ''}
-      <button class="sw ${i.enabled ? 'on' : 'off'}" data-h="${esc(i.harness)}" ${i.readOnly ? `disabled title="${i.plugin === 'built-in' ? 'Built into Codex' : 'Comes with plugin ' + esc(i.plugin) + '; switch the plugin in Plugins &amp; extensions'}"` : ''}></button></div>`;
+      <button class="sw ${i.enabled ? 'on' : 'off'}" data-h="${esc(i.harness)}" ${i.readOnly ? `disabled title="${i.plugin === 'built-in' ? 'Built into this harness' : 'Comes with plugin ' + esc(i.plugin) + '; switch the plugin in Plugins &amp; extensions'}"` : ''}></button></div>`;
   }
   if (!s.installs.length) h += '<p>This skill is in the store but no harness links to it.</p>';
   d.innerHTML = h; d.className = 'detail show';
