@@ -235,7 +235,7 @@ function currentHarnessLabel() {
 }
 
 // ---------- skills ----------
-const pluginLabel = (p) => p === 'built-in' ? 'built in' : /^your /.test(p || '') ? 'from ' + esc(p) : 'plugin ' + esc(p);
+const pluginLabel = (p) => p === 'built-in' ? 'built in' : /^(your |project )/.test(p || '') ? 'from ' + esc(p) : 'plugin ' + esc(p);
 function skillHarnessMap() { return Object.fromEntries(S.data.skills.harnesses.map((h) => [h.id, h])); }
 function scopedInstalls(s) { const sc = S.scope.skills; return sc === 'all' ? s.installs : s.installs.filter((i) => i.harness === sc); }
 function skillState(s) {

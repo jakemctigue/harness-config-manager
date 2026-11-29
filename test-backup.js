@@ -236,6 +236,16 @@ assert(!sc.skills.some((s) => s.name === 'plug-skill' && s.installs.some((i) => 
   assert(cfg.plugins.off.enabled === true && cfg.userSettings.x === 1 && cfg.plugins.kit.installedFrom.version === '1.3.0', 'rest of config.json kept');
   s3 = skills.scan();
   assert.strictEqual(agi('hidden').plugin, 'off');
+  // workspace skills of the projects Antigravity has open (here: a project folder with .agents/skills and .claude/skills)
+  w('proj/.agents/skills/ws-skill/SKILL.md', '---\nname: ws-skill\ndescription: Workspace\n---\n');
+  w('proj/.claude/skills/cl-skill/SKILL.md', '---\nname: cl-skill\ndescription: Claude folder\n---\n');
+  const projUri = require('url').pathToFileURL(path.join(HOME, 'proj')).href;
+  w('.gemini/config/projects/p1.json', JSON.stringify({ id: 'p1', name: 'proj', projectResources: { resources: [{ gitFolder: { folderUri: projUri } }] } }));
+  w('.gemini/config/projects/gone.json', JSON.stringify({ id: 'gone', name: 'gone', projectResources: { resources: [{ folderUri: 'file:///nowhere/at/all' }] } }));
+  s3 = skills.scan();
+  assert.strictEqual(agi('ws-skill').plugin, 'project proj');
+  assert.strictEqual(agi('cl-skill').plugin, 'project proj');
+  assert(agi('ws-skill').readOnly);
   // its MCP config is labelled Antigravity too
   assert(require('./lib/mcp').sourceFiles().some(([label, f]) => label === 'Antigravity' && f.endsWith(path.join('config', 'mcp_config.json'))));
 }
