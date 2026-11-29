@@ -208,5 +208,37 @@ assert(!sc.skills.some((s) => s.name === 'plug-skill' && s.installs.some((i) => 
   assert.throws(() => skills.exportZip({ name: 'nope' }), /not found/);
 }
 
+// ---------- Antigravity: global folder, built-in skills, enabled plugins ----------
+{
+  w('.gemini/config/skills/my-global/SKILL.md', '---\nname: my-global\ndescription: Global\n---\n');
+  w('.gemini/antigravity/builtin/skills/browser/SKILL.md', '---\nname: browser\ndescription: Built in\n---\n');
+  w('.gemini/antigravity-cli/builtin/skills/cli-only/SKILL.md', '---\nname: cli-only\ndescription: CLI built in\n---\n');
+  w('.gemini/config/config.json', JSON.stringify({ plugins: { kit: { enabled: true, installedFrom: { marketplace: 'official', version: '1.3.0' } }, off: { enabled: false } }, userSettings: { x: 1 } }, null, 2));
+  w('.gemini/config/plugins/kit/plugin.json', JSON.stringify({ name: 'kit', displayName: 'Data Kit', version: '1.3.0' }));
+  w('.gemini/config/plugins/kit/skills/bq/SKILL.md', '---\nname: bq\ndescription: BigQuery\n---\n');
+  w('.gemini/config/plugins/off/plugin.json', JSON.stringify({ name: 'off' }));
+  w('.gemini/config/plugins/off/1.0.0/skills/hidden/SKILL.md', '---\nname: hidden\ndescription: Off\n---\n');
+  let s3 = skills.scan();
+  const ag = s3.harnesses.find((h) => h.id === 'gemini/config');
+  assert(ag && ag.label === 'Antigravity' && ag.path === '~/.gemini/config/skills', JSON.stringify(ag));
+  const agi = (n) => (s3.skills.find((s) => s.name === n) || { installs: [] }).installs.find((i) => i.harness === 'gemini/config');
+  assert(agi('my-global') && agi('my-global').kind === 'dir');
+  assert.strictEqual(agi('browser').plugin, 'built-in');
+  assert.strictEqual(agi('bq').plugin, 'Data Kit');
+  assert(!agi('hidden'), 'a disabled plugin\'s skills are not loaded');
+  assert.strictEqual(s3.harnesses.find((h) => h.id === 'antigravity-cli').label, 'Antigravity CLI');
+  // the plugin switch lives in config.json; switching it on loads its skills (from a version folder)
+  const pl = require('./lib/plugins');
+  const agp = pl.scan().items.filter((i) => i.harness === 'Antigravity');
+  assert(agp.find((p) => p.id === 'ag:kit').enabled && !agp.find((p) => p.id === 'ag:off').enabled);
+  assert.strictEqual(pl.setEnabled({ ids: ['ag:off'], enabled: true }).changed, 1);
+  const cfg = JSON.parse(r('.gemini/config/config.json'));
+  assert(cfg.plugins.off.enabled === true && cfg.userSettings.x === 1 && cfg.plugins.kit.installedFrom.version === '1.3.0', 'rest of config.json kept');
+  s3 = skills.scan();
+  assert.strictEqual(agi('hidden').plugin, 'off');
+  // its MCP config is labelled Antigravity too
+  assert(require('./lib/mcp').sourceFiles().some(([label, f]) => label === 'Antigravity' && f.endsWith(path.join('config', 'mcp_config.json'))));
+}
+
 fs.rmSync(HOME, { recursive: true, force: true });
 console.log('all backup sandbox tests passed');
