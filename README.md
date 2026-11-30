@@ -16,6 +16,7 @@ Harness Config Manager puts all of it in one local window. You can see everythin
 
 ## What it covers
 
+- **Global Skill Editor:** switch any skill in the shared `~/.agents/skills` store off or on for every harness at once, without deleting it.
 - **Skills:** search hundreds of skills across every harness, including the ones plugins bring and Claude Desktop's, then disable or uninstall them in bulk.
 - **MCP servers:** turn servers on or off in each harness's config, see which processes are running and which harness owns them, and restart them.
 - **Plugins and extensions:** Claude Code plugins, Codex / ChatGPT app plugins, Gemini CLI extensions and Claude Desktop extensions.

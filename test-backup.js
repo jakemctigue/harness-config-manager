@@ -243,11 +243,44 @@ assert(!sc.skills.some((s) => s.name === 'plug-skill' && s.installs.some((i) => 
   w('.gemini/config/projects/p1.json', JSON.stringify({ id: 'p1', name: 'proj', projectResources: { resources: [{ gitFolder: { folderUri: projUri } }] } }));
   w('.gemini/config/projects/gone.json', JSON.stringify({ id: 'gone', name: 'gone', projectResources: { resources: [{ folderUri: 'file:///nowhere/at/all' }] } }));
   s3 = skills.scan();
-  assert.strictEqual(agi('ws-skill').plugin, 'project proj');
-  assert.strictEqual(agi('cl-skill').plugin, 'project proj');
-  assert(agi('ws-skill').readOnly);
+  // each project is its own entry; the main Antigravity entry holds only what loads everywhere
+  const pj = (n) => (s3.skills.find((s) => s.name === n) || { installs: [] }).installs.find((i) => i.harness === 'antigravity-project:proj');
+  assert(pj('ws-skill') && pj('ws-skill').readOnly && pj('cl-skill'));
+  assert(!agi('ws-skill'), 'project skills are not counted under Antigravity itself');
+  assert.strictEqual(s3.harnesses.find((h) => h.id === 'antigravity-project:proj').label, 'Antigravity project: proj');
   // its MCP config is labelled Antigravity too
   assert(require('./lib/mcp').sourceFiles().some(([label, f]) => label === 'Antigravity' && f.endsWith(path.join('config', 'mcp_config.json'))));
+}
+
+// ---------- Global Skill Editor: switch a store skill off for every harness, then back on ----------
+{
+  const gs = require('./lib/globalskills');
+  w('.agents/skills/beta/SKILL.md', '---\nname: beta\ndescription: Beta\n---\n');
+  fs.mkdirSync(path.join(HOME, '.codex/skills'), { recursive: true });
+  fs.symlinkSync(path.join(HOME, '.agents/skills/alpha'), path.join(HOME, '.codex/skills/alpha'), 'junction');
+  let l = gs.list();
+  const row = (n) => l.skills.find((s) => s.name === n);
+  assert(row('alpha').enabled && row('alpha').linkedFrom.length === 2, JSON.stringify(row('alpha')));
+  assert(l.directReaders.includes('Antigravity'));
+  const before = backup.list().backups.length;
+  let res = gs.setEnabled({ names: ['alpha', 'beta'], enabled: false });
+  assert.deepStrictEqual(res.errors, []);
+  assert.strictEqual(res.changed, 2);
+  assert(res.backup && backup.list().backups.length === before + 1, 'automatic backup before the first switch-off');
+  assert(!has('.agents/skills/alpha') && has('.agents/skills-disabled/alpha/SKILL.md'), 'moved out of the store');
+  assert(!isLink('.claude/skills/alpha') && !isLink('.codex/skills/alpha'), 'links removed, none left dangling');
+  assert(!skills.scan().skills.some((s) => s.name === 'alpha' && s.installs.some((i) => i.enabled)), 'no harness sees it');
+  l = gs.list();
+  assert(!row('alpha').enabled && row('alpha').linkedFrom.length === 2);
+  // a second switch-off the same day does not make another backup
+  res = gs.setEnabled({ names: ['mine-not-in-store'], enabled: false });
+  assert(!res.backup && /not in/.test(res.errors.join()));
+  // back on: folder returns and both links come back
+  res = gs.setEnabled({ names: ['alpha', 'beta'], enabled: true });
+  assert.deepStrictEqual(res.errors, []);
+  assert(has('.agents/skills/alpha/SKILL.md') && isLink('.claude/skills/alpha') && isLink('.codex/skills/alpha') && has('.codex/skills/alpha/SKILL.md'));
+  assert(!has('.agents/skills-disabled/alpha'));
+  assert.throws(() => { throw new Error(gs.setEnabled({ names: ['../x'], enabled: false }).errors.join()); }, /bad name/);
 }
 
 fs.rmSync(HOME, { recursive: true, force: true });
